@@ -84,3 +84,11 @@ backend.
 - *"Why is your rarest class at zero?"* An industrial fire is an excursion from a
   baseline, and one observation can't see the baseline. The rules see it. The model is
   suppressed rather than allowed to guess.
+- *"Doesn't FIRMS already flag industrial heat?"* Partly, since March 2025: its Experimental
+  mode has a provisional Static Thermal Anomalies mask of inventoried sites where heat recurred
+  in 2023. Across our 25 most persistent locations (checked 2026-10-28), it covered 14 of the 15
+  plant locations and none of the 10 mining locations; it shows nothing over the Jharia
+  coalfield. We also classify each location from the last 60 days, show the rule and numbers
+  behind each verdict, flag a known site that departs from its own baseline, and abstain where
+  context is missing. The map link for showing this live is in
+  `docs/findings/2026-10-28-firms-static-thermal-anomalies.md`.

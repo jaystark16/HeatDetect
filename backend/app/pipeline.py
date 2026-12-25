@@ -827,6 +827,24 @@ def cmd_status(engine: Engine) -> int:
     return 0
 
 
+def cmd_population(download: bool) -> int:
+    """Make sure the WorldPop rasters are present and are the files checked."""
+    from . import population
+
+    if download:
+        fetched = population.fetch()
+        logger.info("population: %d rasters downloaded", fetched)
+    absent = population.missing()
+    if absent:
+        logger.error(
+            "population: missing or altered: %s (re-run with --fetch)",
+            ", ".join(s.filename for s in absent),
+        )
+        return 1
+    logger.info("population: all %d WorldPop rasters present and verified", len(population.SOURCES))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -859,6 +877,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Warm the tile cache without touching the database (safe to run long)",
     )
 
+    p_pop = sub.add_parser("population", help="Download and check the WorldPop rasters")
+    p_pop.add_argument(
+        "--fetch",
+        action="store_true",
+        help="Download any raster that is missing or does not match its checksum",
+    )
+
     sub.add_parser("features", help="Compute cell stats, context and labels")
     sub.add_parser("all", help="ingest -> facilities -> features")
     sub.add_parser("status", help="Show what is actually in the database")
@@ -886,6 +911,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_backfill(engine, args.days_back, args.max_requests)
     if args.command == "facilities":
         return cmd_facilities(engine, args.max_tiles, args.cache_only)
+    if args.command == "population":
+        return cmd_population(args.fetch)
     if args.command == "features":
         return cmd_features(engine)
     if args.command == "status":

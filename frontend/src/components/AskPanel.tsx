@@ -21,7 +21,7 @@ import { smallTalk } from "../assistant/smalltalk";
 import { verifyWording, type CitedVerdict } from "../assistant/verify";
 import { CLASS_STYLES } from "../classes";
 import { downloadCsv } from "../csv";
-import { placeLabel, plainCoordinates } from "../maps";
+import { peopleLabel, placeLabel, plainCoordinates } from "../maps";
 import type { MapMark } from "../types";
 import MapsLink from "./MapsLink";
 
@@ -528,6 +528,7 @@ function Locations({
               {CLASS_STYLES[m.label].shortLabel}
               {placeLabel(m) ? ` · ${placeLabel(m)}` : ""} · {m.distinct_days}{" "}
               {m.distinct_days === 1 ? "day" : "days"} · peak {m.frp_mw.toFixed(1)} MW
+              {m.population_5km !== null ? ` · ${peopleLabel(m.population_5km)} people within 5 km` : ""}
             </span>
             <span className="turn__actions">
               <button type="button" className="turn__show" onClick={() => onShow(m)}>

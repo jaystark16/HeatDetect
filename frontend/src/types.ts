@@ -56,6 +56,8 @@ export interface SpatialContext {
   distance_to_facility_m: number | null;
   facilities_within_5km: number;
   land_cover: string;
+  /** People within 5 km (WorldPop 2020 estimate); null when not covered. */
+  population_5km?: number | null;
   /** `not_surveyed` is a gap in our coverage, NOT evidence of no industry. */
   coverage: Coverage;
 }
@@ -191,6 +193,8 @@ export interface LocationSummary {
   country?: string | null;
   /** Other states or countries within 1.5 km; the location may lie in one. */
   region_alternatives?: string[];
+  /** People within 5 km (WorldPop 2020 estimate); null when not covered. */
+  population_5km?: number | null;
 }
 
 export interface LocationCollection {
@@ -224,6 +228,8 @@ export interface MapMark {
   region: string | null;
   country: string | null;
   region_alternatives: string[];
+  /** People within 5 km (WorldPop 2020 estimate); null when not covered or not computed. */
+  population_5km: number | null;
 }
 
 export interface SearchMatch {

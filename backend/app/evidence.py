@@ -35,6 +35,17 @@ class EvidenceItem:
     dataset_id: str | None = None
 
 
+def _people(n: int) -> str:
+    """Rounded the way the estimate deserves: 1,234,567 -> "1.2 million"."""
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f} million"
+    if n >= 10_000:
+        return f"{round(n, -3):,}"
+    if n >= 1_000:
+        return f"{round(n, -2):,}"
+    return f"{n:,}"
+
+
 def _metres(value: float) -> str:
     return f"{value / 1000:.1f} km" if value >= 1000 else f"{value:.0f} m"
 
@@ -213,6 +224,22 @@ def build_evidence(
                 dataset_id=(
                     "boundaries_india_states" if context.region_country == "India" else "boundaries_neighbour_countries"
                 ),
+            )
+        )
+
+    # --- People nearby ----------------------------------------------------
+    if context.population_5km is not None:
+        items.append(
+            EvidenceItem(
+                statement=(
+                    f"About {_people(context.population_5km)} people lived within 5 km "
+                    f"in 2020 (WorldPop estimate)."
+                    if context.population_5km > 0
+                    else "WorldPop estimates no residents within 5 km in 2020."
+                ),
+                kind="derived",
+                values={"population_5km": context.population_5km, "radius_km": 5},
+                dataset_id="worldpop_2020",
             )
         )
 

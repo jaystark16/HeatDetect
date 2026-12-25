@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { API_CONFIGURED, api } from "./api";
 import type { AskContext } from "./assistant/intents";
+import AlertsPanel, { rankAlerts } from "./components/AlertsPanel";
 import AskPanel from "./components/AskPanel";
+import { downloadCsv, downloadGeoJson } from "./csv";
 import { formatAge, formatDate } from "./components/ProvenanceBar";
 import type { FallbackMeta } from "./fallback";
 import DetailPanel from "./components/DetailPanel";
@@ -53,7 +55,7 @@ export default function App() {
   const [fromSnapshot, setFromSnapshot] = useState(false);
   const [snapshot, setSnapshot] = useState<FallbackMeta | null>(null);
 
-  const [tab, setTab] = useState<"feed" | "ask">("feed");
+  const [tab, setTab] = useState<"feed" | "alerts" | "ask">("feed");
   // Every location, independent of the map's filters: the assistant answers
   // about the data, not about whatever the filters currently show.
   const [allMarks, setAllMarks] = useState<MapMark[] | null>(null);
@@ -165,10 +167,10 @@ export default function App() {
 
   const provenance = markProvenance ?? analytics?.provenance ?? null;
 
-  // Loaded the first time the Ask tab opens, so visitors who never ask pay
-  // nothing; in the static build it reuses the snapshot already in memory.
+  // Loaded the first time the Ask or Alerts tab opens, so visitors who use
+  // neither pay nothing; in the static build it reuses the snapshot in memory.
   useEffect(() => {
-    if (tab !== "ask" || allMarks) return;
+    if (tab === "feed" || allMarks) return;
     void api
       .marks(DEFAULT_FILTERS)
       .then((r) => setAllMarks(r.data.marks))
@@ -275,6 +277,15 @@ export default function App() {
             <button
               type="button"
               role="tab"
+              aria-selected={tab === "alerts"}
+              className={`tabs__tab ${tab === "alerts" ? "is-active" : ""}`}
+              onClick={() => setTab("alerts")}
+            >
+              Alerts{allMarks ? ` (${rankAlerts(allMarks).length})` : ""}
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={tab === "ask"}
               className={`tabs__tab ${tab === "ask" ? "is-active" : ""}`}
               onClick={() => setTab("ask")}
@@ -290,6 +301,12 @@ export default function App() {
             <AskPanel context={askContext} onShow={handleFeedPick} />
           </div>
 
+          {tab === "alerts" && (
+            <div className="feed__pane">
+              <AlertsPanel marks={allMarks} onShow={handleFeedPick} />
+            </div>
+          )}
+
           {tab === "feed" && (selected ? (
             <DetailPanel
               detail={detail}
@@ -303,8 +320,40 @@ export default function App() {
             <>
               <div className="feed__head">
                 <div className="feed__title-row">
-                  <h2 className="feed__title">Locations</h2>
-                  <span className="feed__sort">Most days seen first</span>
+                  <div>
+                    <h2 className="feed__title">Locations</h2>
+                    <span className="feed__sort">Most days seen first</span>
+                  </div>
+                  <div className="feed__actions">
+                    <button
+                      type="button"
+                      className="feed__export-btn"
+                      title="Download filtered locations as CSV spreadsheet"
+                      onClick={() =>
+                        downloadCsv(
+                          hotspots,
+                          `heatdetect-locations-${new Date().toISOString().slice(0, 10)}.csv`,
+                        )
+                      }
+                      disabled={hotspots.length === 0}
+                    >
+                      Export CSV
+                    </button>
+                    <button
+                      type="button"
+                      className="feed__export-btn"
+                      title="Download filtered locations as RFC 7946 GeoJSON for GIS applications (QGIS, ArcGIS)"
+                      onClick={() =>
+                        downloadGeoJson(
+                          hotspots,
+                          `heatdetect-locations-${new Date().toISOString().slice(0, 10)}.geojson`,
+                        )
+                      }
+                      disabled={hotspots.length === 0}
+                    >
+                      GeoJSON
+                    </button>
+                  </div>
                 </div>
                 <FilterPanel filters={filters} analytics={analytics} onChange={setFilters} />
               </div>

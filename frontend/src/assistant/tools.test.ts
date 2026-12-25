@@ -379,3 +379,28 @@ describe("searching a state or country by its real boundary", () => {
     expect(v.reason).toBeUndefined();
   });
 });
+
+describe("people nearby in the Ask tab's facts", () => {
+  it("ranks by people within 5 km, with places outside the data last", async () => {
+    const run = await runTool("search_locations", { class: "industrial_fire", sort_by: "population", limit: 25 }, ctx);
+    const ranked = run.facts.slice(1).map((f) => f.mark!.population_5km);
+    const covered = ranked.filter((p): p is number => p !== null);
+    expect(covered).toEqual([...covered].sort((a, b) => b - a));
+    expect(ranked.indexOf(null) === -1 || ranked.slice(ranked.indexOf(null)).every((p) => p === null)).toBe(true);
+    expect(run.facts[1].text).toMatch(/^#1 by people within 5 km among those matches:/);
+  });
+
+  it("states the figure as an estimate when there is one, and nothing when there is not", async () => {
+    const withPeople = marks.find((m) => m.population_5km !== null);
+    const without = marks.find((m) => m.population_5km === null);
+    expect(withPeople).toBeDefined();
+    const near = await runTool("location_detail", { latitude: withPeople!.latitude, longitude: withPeople!.longitude }, ctx);
+    expect(near.facts[0].text).toContain(
+      `${withPeople!.population_5km!.toLocaleString("en-US")} people within 5 km (WorldPop 2020 estimate)`,
+    );
+    if (without) {
+      const far = await runTool("location_detail", { latitude: without.latitude, longitude: without.longitude }, ctx);
+      expect(far.facts[0].text).not.toContain("people within 5 km");
+    }
+  });
+});

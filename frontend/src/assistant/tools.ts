@@ -54,7 +54,7 @@ export interface ToolRun {
   error?: string;
 }
 
-const SORTS = ["distinct_days", "peak_frp", "last_seen", "passes"];
+const SORTS = ["distinct_days", "peak_frp", "last_seen", "passes", "population"];
 
 const CLASSES: ThermalClass[] = ["industrial_fire", "persistent_industrial", "natural_fire", "unknown"];
 
@@ -119,6 +119,13 @@ function placeOf(m: MapMark): string {
   return ` in ${where}${near}`;
 }
 
+/** People nearby, as an estimate; nothing when the location is not covered. */
+function peopleOf(m: MapMark): string {
+  return m.population_5km === null
+    ? ""
+    : `; ${m.population_5km.toLocaleString("en-US")} people within 5 km (WorldPop 2020 estimate)`;
+}
+
 const AREA = {
   type: "OBJECT",
   description:
@@ -175,7 +182,11 @@ export const TOOL_DECLARATIONS = [
         },
         area: AREA,
         near: NEAR,
-        sort_by: { type: "STRING", enum: ["distinct_days", "peak_frp", "last_seen", "passes"] },
+        sort_by: {
+          type: "STRING",
+          enum: ["distinct_days", "peak_frp", "last_seen", "passes", "population"],
+          description: "population ranks by people within 5 km (WorldPop 2020), for questions about who is exposed",
+        },
         limit: { type: "INTEGER", description: "How many top matches to list, 1 to 25" },
         list_all: {
           type: "BOOLEAN",
@@ -206,7 +217,7 @@ function describe(m: MapMark, now: number, extra = ""): string {
   return (
     `${coordinates(m.latitude, m.longitude)}: ${NOUN[m.label][0]}${placeOf(m)}; seen on ${m.distinct_days} distinct ` +
     `${m.distinct_days === 1 ? "day" : "days"}; peak fire radiative power ${m.frp_mw.toFixed(1)} MW; ` +
-    `${m.observation_count} satellite ${m.observation_count === 1 ? "pass" : "passes"}; last seen ${ago}${extra}.`
+    `${m.observation_count} satellite ${m.observation_count === 1 ? "pass" : "passes"}${peopleOf(m)}; last seen ${ago}${extra}.`
   );
 }
 
@@ -361,12 +372,15 @@ function searchLocations(args: Record<string, unknown>, ctx: AskContext): ToolRu
     peak_frp: (r) => r.m.frp_mw,
     last_seen: (r) => Date.parse(r.m.last_seen),
     passes: (r) => r.m.observation_count,
+    // Not covered ranks last, never as if nobody lived there.
+    population: (r) => r.m.population_5km ?? -1,
   };
   const label: Record<string, string> = {
     distinct_days: "by distinct days seen",
     peak_frp: "by peak fire radiative power",
     last_seen: "by most recently seen",
     passes: "by number of satellite passes",
+    population: "by people within 5 km",
   };
   const ranked = near && args.sort_by === undefined
     ? [...rows].sort((a, b) => a.km - b.km)

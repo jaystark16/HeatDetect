@@ -15,6 +15,15 @@ and debugging discoveries. Don't repeat what git history or the code already say
   (GraphQL) is blocked, so it uses `gh api` REST calls; it can't delete branches. Branch
   protection was left off, because the docs don't say whether the reviewer's merges get past
   required checks.
+- **Antigravity's alert screens fixed before review.** Its priority levels mixed recency with
+  the window's peak FRP (possibly weeks old) and a 10,000-people mark that 89% of Indian
+  locations pass, so the levels now go by recency alone; the list's order already carries
+  people nearby. Its checklist wording said things the rules don't ("episodic" for anything
+  below the persistence threshold, "routine" where there was too little history to judge) and
+  printed the model's notes as raw data; it now words each line from the recorded values and
+  thresholds, with a neutral mark for "not judged" and "not evidence". Overwrote
+  `maps.test.ts` by mistake while adding tests and restored it from git: check whether a test
+  file exists before writing one.
 
 ## 2026-10-30
 
@@ -29,8 +38,59 @@ and debugging discoveries. Don't repeat what git history or the code already say
   first dead connection, skips the refresh while the live build is under 12 h old, and
   logs a per-address connection check.
 
+## 2026-10-28
+
+- **A forest-fire risk paper reviewed for ideas** (Zheng et al. 2026, FY-4A, Liangshan). It
+  forecasts ignition from 64 bureau-reported fires and detects nothing, and its tables contradict
+  each other (its logistic coefficients mostly repeat its linear-regression ones; two signs run
+  against its own argument), so none of its numbers go into our docs or pitch. Two ideas survive
+  on physics: vegetation fires need vegetation, and follow dry weather. Checking the first
+  against our labels showed that 89% of `natural_fire` locations have land cover `unknown`,
+  because the Overpass query fetches no farmland or scrub. Geostationary fire products miss most
+  fires as small as ours (median ~1.6 MW): measured for Himawari and FY-4A, and ISRO's INSAT
+  product targets large forest fires. Details: `docs/findings/2026-10-28-fire-risk-papers.md`.
+- **NASA FIRMS marks recurring non-vegetation heat itself** (Static Thermal Anomalies mask, the
+  FIRMS map's Experimental mode, since 2025-03-07; built from 2023 detections and heat-source
+  inventories). Found while reviewing a second fire-risk paper (Wei et al. 2026, Jinan), which
+  takes every MODIS hotspot in the city as a fire. It is prior art judges may raise (`PITCH.md`)
+  and a possible cross-check for `persistent_industrial`. The same review showed that
+  `app/train.py` reports impurity importances, not permutation importances.
+- **NASA's mask finds the plants, not the mines.** It can't be downloaded ("not available for
+  distribution"), so it was spot-checked from the public map tiles: across our 25 most persistent
+  locations it covered 14 of 15 plant locations and none of the 10 mining locations, Jharia
+  included. Its tiles are WMTS at `mapserver/wmts/static/sta_mask_2023`. The map only reads its
+  layers on page load, so reload after changing the link, or the old layers stay on screen.
+  Details: `docs/findings/2026-10-28-firms-static-thermal-anomalies.md`.
+- **The ROADMAP was wrong that ΔNBR has no usable data.** Reviewing an IEEE wildfire-dashboard
+  paper (Joshi et al. 2026: every hotspot taken as a wildfire, YOLO scored on its own training
+  set, NBR from one image) led to a check: Sentinel-2 L2A is free on AWS without an account, and
+  27 of 30 sampled `natural_fire` locations have a scene under 40% cloud within 15 days before
+  and after (cloud per scene, so an upper bound). A before/after burn-scar check is now a
+  ROADMAP idea. The paper's PDF carries another university's licence stamp, so it stays out of
+  the repo.
+
+## 2026-10-25
+
+- **Live verdicts re-derived independently.** A script fetched 96 published locations (all 21
+  possible industrial fires, 25 of each other class) and re-derived each verdict from the
+  measurements in its own criteria, using the rule thresholds: 86 rule verdicts matched, the
+  other 10 were model estimates where the rules could not decide, and none disagreed. Class
+  counts and the 102,640 detections agreed across the snapshot. Worth repeating before a
+  pitch, and after any change made with another tool.
+
 ## 2026-10-24
 
+- **Other SIH26162 entries reviewed.** Their best ideas are operator-facing: next steps per
+  alert, priority levels, charts, a facility view, finer vegetation classes. We take those in
+  a form built only on computed values (`ROADMAP.md`). We reject their probability-as-confidence,
+  decimal risk scores, image models and onshore-only geofence: each claims more than the data
+  supports. Checking their claims against our data also exposed three faults of our own
+  (`CONTEXT.md`, item 0).
+- **People within 5 km, from WorldPop 2020.** Rasters are LZW BigTIFF; Pillow decodes them (no
+  GDAL needed). The decode was checked by country totals: India 1,380,004,352 against the UN
+  2020 estimate of 1,380,004,385. Not committed (30 MB): fetched, SHA-256-checked, cached in CI.
+  Locations outside the seven covered countries get no figure, never 0. The Alerts tab ranks
+  the possible industrial fires by it; the top one is near Dhanbad, about 1.1 million people.
 - **A blind hand-check replaces circular accuracy.** `app/validation.py` draws a seeded,
   stratified, shuffled sample; the checkers' sheet holds only place, date and imagery links,
   the system's answers sit in a separate key. Links were opened before use: Worldview needs

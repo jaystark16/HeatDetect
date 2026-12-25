@@ -25,7 +25,7 @@ services:
       python -m app.pipeline status
 
     # Single worker on purpose: the free tier has 512 MiB, and each worker loads
-    # its own copy of scikit-learn plus the 2.4 MiB forest.
+    # its own copy of scikit-learn plus the 7.45 MiB forest.
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
 
     # Returns 200 even in a degraded state (data present but unlabelled, say) so

@@ -9,7 +9,8 @@ the decisions behind it.
 NASA FIRMS regional archives (open, no key)  ─┐
 NASA FIRMS /api/area (keyed, backfill only)   │
 OpenStreetMap via Overpass (cached, committed)│
-State + country boundaries (committed files) ┴─► SQLite / Postgres
+State + country boundaries (committed files) │
+WorldPop 2020 population (fetched, cached)  ┴─► SQLite / Postgres
                                                       │
           observed  detections, facilities, land_parcels
           derived   cell_stats, cell_context, cell_labels
@@ -38,6 +39,15 @@ an inference by accident.
 - **Without one** (the current live site): it loads `frontend/public/snapshot.json` plus
   per-location detail files that `scripts/export_snapshot.py` writes during each Pages
   build. With no API configured, the static build makes no `/api/*` requests.
+
+## People nearby
+
+`app/population.py` sums WorldPop's 2020 1 km population estimates over the pixels whose
+centres lie within 5 km of each location, for the seven covered countries (India and its
+neighbours except China and Afghanistan). Elsewhere there is no figure, never 0. Stored in
+`cell_context`; it never affects classification. The **Alerts** tab lists every possible
+industrial fire ranked by it. The rasters (about 30 MB) are not committed: they are fetched
+once, checked against recorded SHA-256 values, and cached in CI.
 
 ## Regions (state / country)
 

@@ -45,6 +45,10 @@ asks the Actions API whether CI passed on `main`'s latest commit, and keeps the 
 it hasn't (that needs the `actions: read` permission). Changes arrive on `main` through pull
 requests merged by the scheduled cloud reviewer; see `AGENTS.md`, Publishing.
 
+The WorldPop population rasters (about 30 MB) are restored from the Actions cache, or
+fetched and checksum-verified when the cache is empty. If WorldPop cannot be reached the
+refresh still runs and locations carry no population figure; the log says why.
+
 ### Render
 
 The free plan has 512 MiB of RAM, so it runs with `--workers 1`. The build provisions its
