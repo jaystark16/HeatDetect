@@ -17,6 +17,7 @@ const HEADER = [
   "distinct_days",
   "peak_frp_mw",
   "satellite_passes",
+  "people_within_5km_2020",
   "last_seen_utc",
   "google_maps",
 ];
@@ -39,6 +40,7 @@ export function locationsCsv(marks: MapMark[]): string {
       m.distinct_days,
       m.frp_mw.toFixed(2),
       m.observation_count,
+      m.population_5km,
       m.last_seen,
       googleMapsUrl(m.latitude, m.longitude),
     ]
@@ -51,7 +53,7 @@ export function locationsCsv(marks: MapMark[]): string {
 /** Hands the visitor the file; nothing leaves the browser. */
 export function downloadCsv(marks: MapMark[], name: string): void {
   // The byte-order mark makes Excel read the file as UTF-8.
-  const blob = new Blob(["﻿", locationsCsv(marks)], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF", locationsCsv(marks)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -61,3 +63,47 @@ export function downloadCsv(marks: MapMark[], name: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Locations as RFC 7946 GeoJSON FeatureCollection for GIS software (QGIS, ArcGIS). */
+export function locationsGeoJson(marks: MapMark[]): string {
+  const collection = {
+    type: "FeatureCollection",
+    features: marks.map((m) => ({
+      type: "Feature",
+      geometry: {
+        type: "Point",
+        coordinates: [Number(m.longitude.toFixed(5)), Number(m.latitude.toFixed(5))],
+      },
+      properties: {
+        id: m.id,
+        cell_id: m.cell_id,
+        label: m.label,
+        class_name: CLASS_STYLES[m.label].shortLabel,
+        peak_frp_mw: Number(m.frp_mw.toFixed(2)),
+        distinct_days: m.distinct_days,
+        satellite_passes: m.observation_count,
+        people_within_5km_2020: m.population_5km,
+        state_or_ut: m.region,
+        country: m.country,
+        near_other_region: m.region_alternatives.join("; "),
+        last_seen_utc: m.last_seen,
+        google_maps: googleMapsUrl(m.latitude, m.longitude),
+      },
+    })),
+  };
+  return JSON.stringify(collection, null, 2);
+}
+
+/** Downloads the locations as a standard .geojson file. */
+export function downloadGeoJson(marks: MapMark[], name: string): void {
+  const blob = new Blob([locationsGeoJson(marks)], { type: "application/geo+json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+

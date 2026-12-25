@@ -257,6 +257,31 @@ BOUNDARIES_INDIA = Dataset(
     ),
 )
 
+WORLDPOP_2020 = Dataset(
+    id="worldpop_2020",
+    name="WorldPop 2020 population counts, 1 km, UN-adjusted",
+    provider="WorldPop, University of Southampton",
+    kind=DataKind.DERIVED,
+    source_url="https://hub.worldpop.org/project/categories?id=3",
+    licence="CC BY 4.0",
+    update_frequency="Static 2020 estimate; downloaded 2026-10-24",
+    spatial_resolution="30 arc-seconds (about 1 km)",
+    fields=("population_5km",),
+    limitations=(
+        "Modelled estimates for 2020 adjusted to UN totals, not a census of who is "
+        "there today.",
+        "Covers India, Pakistan, Bangladesh, Nepal, Bhutan, Sri Lanka and Myanmar. A "
+        "location elsewhere has no figure; people across a border into an uncovered "
+        "country (China, Afghanistan) are not counted.",
+        "Summed over 1 km pixels whose centres lie within 5 km, so the edge of the "
+        "circle is approximate to about half a kilometre.",
+    ),
+    citation=(
+        "WorldPop (www.worldpop.org). Global High Resolution Population Denominators "
+        "Project, 2018. doi:10.5258/SOTON/WP00671"
+    ),
+)
+
 BOUNDARIES_NEIGHBOURS = Dataset(
     id="boundaries_neighbour_countries",
     name="Neighbouring country boundaries (Natural Earth 10m Admin 1)",
@@ -289,6 +314,7 @@ CATALOGUE: dict[str, Dataset] = {
         PERSISTENCE_DERIVED,
         BOUNDARIES_INDIA,
         BOUNDARIES_NEIGHBOURS,
+        WORLDPOP_2020,
     )
 }
 

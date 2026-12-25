@@ -140,6 +140,7 @@ export function locationToMark(location: LocationSummary): MapMark {
     region: location.region ?? null,
     country: location.country ?? null,
     region_alternatives: location.region_alternatives ?? [],
+    population_5km: location.population_5km ?? null,
   };
 }
 

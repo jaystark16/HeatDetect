@@ -35,7 +35,7 @@ backend/data/*.db-wal
 #   ~1 MiB gzipped for 30 tiles.
 # backend/models/single_observation_rf.joblib
 #   The deployed API needs a model and the training database is not tracked.
-#   2.4 MiB compressed.
+#   7.45 MiB compressed.
 # frontend/public/snapshot.json
 #   Real pipeline output, so the static Pages deployment works with no backend.
 
@@ -51,3 +51,7 @@ frontend/public/details/
 
 # Cloudflare Worker local secrets (the Gemini key)
 .dev.vars
+
+# WorldPop rasters (about 30 MB): fetched and checksum-verified by
+# `python -m app.pipeline population --fetch`, cached in CI. Not committed.
+backend/data/worldpop/

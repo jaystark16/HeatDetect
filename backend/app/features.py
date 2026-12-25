@@ -33,6 +33,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
 from .config import CODE_VERSION, settings
+from . import population
 from .regions import assign_regions
 from .db import cell_context, cell_stats, detections, facilities, land_parcels
 from .geo import cell_centre, haversine_m
@@ -96,6 +97,9 @@ class CellContextRow:
     region_assessed: bool = False
     """False when the region was never computed (a database from before it
     existed), so "no region" is not mistaken for "outside every boundary"."""
+    population_5km: int | None = None
+    """People within population.EXPOSURE_RADIUS_KM; None when not covered or
+    not computed. Never 0 for "unknown"."""
 
 
 def median_absolute_deviation(values: Sequence[float]) -> float:
@@ -305,10 +309,18 @@ def compute_cell_context(engine: Engine, cells: Iterable[str]) -> list[CellConte
     )
 
     cells = list(cells)
-    regions = assign_regions([cell_centre(cell) for cell in cells])
+    centres = [cell_centre(cell) for cell in cells]
+    regions = assign_regions(centres)
+    # Context, not classification: without the rasters the run goes on and the
+    # figure is simply absent, with the reason in the log.
+    try:
+        people = population.exposure([(lat, lon, r.country) for (lat, lon), r in zip(centres, regions)])
+    except population.PopulationUnavailable as exc:
+        logger.error("features.context population not computed: %s", exc)
+        people = [None] * len(cells)
 
     out: list[CellContextRow] = []
-    for cell, region in zip(cells, regions):
+    for cell, region, people_near in zip(cells, regions, people):
         lat, lon = cell_centre(cell)
         tile = tile_for_point(lat, lon, settings.overpass_tile_degrees)
         coverage: ContextCoverage = (
@@ -334,6 +346,7 @@ def compute_cell_context(engine: Engine, cells: Iterable[str]) -> list[CellConte
                 region_country=region.country,
                 region_alternatives=region.alternatives,
                 region_assessed=True,
+                population_5km=people_near,
             )
         )
     return out
@@ -384,6 +397,7 @@ def store_cell_context(engine: Engine, rows: Sequence[CellContextRow]) -> int:
             "region": r.region,
             "region_country": r.region_country,
             "region_alternatives": list(r.region_alternatives),
+            "population_5km": r.population_5km,
             "computed_at": now,
             "code_version": CODE_VERSION,
         }

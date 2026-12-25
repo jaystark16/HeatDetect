@@ -94,6 +94,10 @@ class SpatialContext(BaseModel):
     distance_to_facility_m: float | None = None
     facilities_within_5km: int = 0
     land_cover: str = "unknown"
+    population_5km: int | None = Field(
+        default=None,
+        description="People within 5 km (WorldPop 2020 estimate); null when not covered or not computed",
+    )
     coverage: Literal["surveyed", "not_surveyed"] = Field(
         description=(
             "'not_surveyed' means we have not queried industrial data here. It is "
@@ -248,6 +252,10 @@ class LocationSummary(BaseModel):
     region_alternatives: list[str] = Field(
         default_factory=list,
         description="Other states or countries within 1.5 km; the location may lie in one of them",
+    )
+    population_5km: int | None = Field(
+        default=None,
+        description="People within 5 km (WorldPop 2020 estimate); null when not covered or not computed",
     )
 
 

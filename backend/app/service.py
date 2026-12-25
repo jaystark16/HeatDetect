@@ -110,6 +110,7 @@ def _context_from_row(row: Any) -> CellContextRow:
         region_alternatives=tuple(row.region_alternatives or ()),
         # Stored as a list whenever computed, so NULL means never computed.
         region_assessed=row.region_alternatives is not None,
+        population_5km=row.population_5km,
     )
 
 
@@ -471,6 +472,7 @@ def list_locations(engine: Engine, filters: LocationFilters) -> LocationCollecti
             cell_context.c.region,
             cell_context.c.region_country,
             cell_context.c.region_alternatives,
+            cell_context.c.population_5km,
         ).select_from(base)
         if where is not None:
             stmt = stmt.where(where)
@@ -498,6 +500,7 @@ def list_locations(engine: Engine, filters: LocationFilters) -> LocationCollecti
             region=r.region,
             country=r.region_country,
             region_alternatives=list(r.region_alternatives or []),
+            population_5km=r.population_5km,
         )
         for r in rows
     ]
@@ -619,6 +622,7 @@ def get_hotspot_detail(
             distance_to_facility_m=context.distance_to_facility_m,
             facilities_within_5km=context.facilities_within_5km,
             land_cover=context.land_cover,
+            population_5km=context.population_5km,
             coverage=context.context_coverage,
         )
         if context

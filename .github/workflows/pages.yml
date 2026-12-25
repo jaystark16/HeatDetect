@@ -76,6 +76,21 @@ jobs:
       - name: Install pipeline dependencies
         run: pip install -r backend/requirements.txt
 
+      # WorldPop population rasters (about 30 MB), keyed on the checksums in
+      # population.py, so they are downloaded once rather than every run.
+      - name: Cache WorldPop rasters
+        uses: actions/cache@v4
+        with:
+          path: backend/data/worldpop
+          key: worldpop-${{ hashFiles('backend/app/population.py') }}
+
+      # Context, not classification: if WorldPop cannot be reached the refresh
+      # still runs and locations simply carry no population figure.
+      - name: Fetch WorldPop rasters
+        working-directory: backend
+        continue-on-error: true
+        run: python -m app.pipeline population --fetch
+
       # On a schedule, a failed refresh fails the job, so nothing is deployed and
       # the previous — fresher — deployment stays live. On a code push it may
       # fall through to the committed snapshot instead, which then labels itself

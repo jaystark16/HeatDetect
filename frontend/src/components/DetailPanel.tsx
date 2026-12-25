@@ -1,5 +1,6 @@
-import { plainCoordinates } from "../maps";
-import type { EvidenceKind, HotspotDetail } from "../types";
+import { CLASS_STYLES } from "../classes";
+import { peopleLabel, plainCoordinates } from "../maps";
+import type { EvidenceKind, HotspotDetail, ThermalClass } from "../types";
 import MapsLink from "./MapsLink";
 
 interface Props {
@@ -18,6 +19,114 @@ function metres(value: number | null): string {
   if (value === null) return "—";
   return value >= 1000 ? `${(value / 1000).toFixed(1)} km` : `${Math.round(value)} m`;
 }
+
+export interface CriterionLine {
+  title: string;
+  /** "neutral" is neither met nor failed: not judged, not evidence, or the model's note. */
+  state: "met" | "unmet" | "neutral";
+  detail: string;
+}
+
+const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const mw = (value: unknown): string => (num(value) === null ? "—" : `${num(value)!.toFixed(1)} MW`);
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * One line per criterion the rules (or the model) recorded, worded from the
+ * recorded values and thresholds so it says what the rule actually decided.
+ */
+export function formatCriterion(c: Record<string, unknown>): CriterionLine {
+  const passed = c.passed === true;
+  const met: CriterionLine["state"] = passed ? "met" : "unmet";
+  switch (c.criterion) {
+    case "context_surveyed":
+      return {
+        title: "Industrial survey",
+        state: met,
+        detail: passed
+          ? "Mapped industry around this location was checked"
+          : "Not surveyed: whether industry is nearby can't be said either way",
+      };
+    case "industrial_proximity": {
+      const threshold = num(c.threshold_m) === null ? "the threshold" : metres(num(c.threshold_m));
+      const facility = typeof c.facility === "string" && c.facility ? ` (${c.facility})` : "";
+      if (num(c.distance_m) === null) {
+        return { title: "Near industry", state: met, detail: "No mapped industrial feature within 10 km" };
+      }
+      return {
+        title: "Near industry",
+        state: met,
+        detail: passed
+          ? `Nearest mapped industry is ${metres(num(c.distance_m))} away${facility}, within ${threshold}`
+          : `Nearest mapped industry is ${metres(num(c.distance_m))} away${facility}, beyond ${threshold}`,
+      };
+    }
+    case "recurrence": {
+      const days = num(c.distinct_days) ?? 0;
+      const needed = num(c.threshold_days);
+      const window = num(c.global_window_days);
+      const rule = needed !== null && window !== null
+        ? `persistent needs ${needed} of the ${window} days of data`
+        : "below the persistence threshold";
+      return {
+        title: "Recurs over many days",
+        state: met,
+        detail: passed
+          ? `Seen on ${plural(days, "day")} (${rule}), over ${plural(num(c.observations) ?? 0, "satellite pass", "satellite passes")}`
+          : `Not persistent: seen on ${plural(days, "day")}; ${rule}`,
+      };
+    }
+    case "upper_excursion": {
+      if (c.baseline_usable !== true) {
+        return { title: "Above its usual level", state: "neutral", detail: "Not judged: too few observations to know its usual level" };
+      }
+      const ratio = num(c.ratio) === null ? "—" : `${num(c.ratio)}×`;
+      const rule = `needs ≥ ${num(c.ratio_threshold) ?? "—"}× and ≥ ${num(c.absolute_floor_mw) ?? "—"} MW`;
+      return {
+        title: "Above its usual level",
+        state: met,
+        detail: `${passed ? "Yes" : "No marked jump"}: its 90th-percentile heat ${mw(c.p90_frp_mw)} is ${ratio} its median ${mw(c.median_frp_mw)} (${rule})`,
+      };
+    }
+    case "vegetation_context": {
+      const cover = typeof c.land_cover === "string" ? c.land_cover : "unknown";
+      return cover === "unknown"
+        ? { title: "Land cover", state: "neutral", detail: "Unknown: no mapped land parcel nearby, so not evidence either way" }
+        : { title: "Land cover", state: met, detail: `${cover}, from the nearest mapped land parcel (approximate)` };
+    }
+    case "no_rule_matched":
+      return { title: "No class fits", state: "unmet", detail: "The evidence meets no class's criteria, so it is left unclassified" };
+    case "model_consulted": {
+      const top = num(c.top_probability);
+      const floor = num(c.abstain_below);
+      return {
+        title: "Model estimate",
+        state: "neutral",
+        detail: passed
+          ? `Used only because the rules couldn't decide: top probability ${top ?? "—"}`
+          : `The model declined: its top probability ${top ?? "—"} is below ${floor ?? "its minimum"}`,
+      };
+    }
+    case "model_class_suppressed": {
+      const label = typeof c.suppressed_label === "string" && c.suppressed_label in CLASS_STYLES
+        ? CLASS_STYLES[c.suppressed_label as ThermalClass].shortLabel
+        : "a class";
+      return {
+        title: "Model guess not shown",
+        state: "neutral",
+        detail: `It guessed "${label}", but its measured precision for that class (${num(c.measured_precision) ?? "—"}) is below the ${num(c.minimum_precision) ?? "—"} needed`,
+      };
+    }
+    default:
+      return {
+        title: String(c.criterion ?? "Condition").replace(/_/g, " "),
+        state: met,
+        detail: typeof c.note === "string" ? c.note : "",
+      };
+  }
+}
+
+const CRITERION_ICON: Record<CriterionLine["state"], string> = { met: "✓", unmet: "—", neutral: "·" };
 
 const KIND_LABEL: Record<EvidenceKind, string> = {
   observed: "Measured",
@@ -130,6 +239,28 @@ export default function DetailPanel({
         )}
       </div>
 
+      {cls.criteria && cls.criteria.length > 0 && (
+        <div className="criteria-card">
+          <h3 className="section-title">How this was decided</h3>
+          <ul className="criteria-list">
+            {cls.criteria.map((c, idx) => {
+              const item = formatCriterion(c);
+              return (
+                <li key={idx} className={`criteria-item is-${item.state}`}>
+                  <span className="criteria-icon" aria-hidden="true">
+                    {CRITERION_ICON[item.state]}
+                  </span>
+                  <div className="criteria-body">
+                    <span className="criteria-title">{item.title}</span>
+                    <span className="criteria-detail">{item.detail}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <p className="detail__caution">{detail.caution}</p>
 
       {fromSnapshot && (
@@ -239,6 +370,12 @@ export default function DetailPanel({
             <dd>{ctx.facilities_within_5km}</dd>
             <dt>Land cover</dt>
             <dd>{ctx.land_cover}</dd>
+            <dt>People within 5 km</dt>
+            <dd>
+              {ctx.population_5km !== undefined && ctx.population_5km !== null
+                ? `${peopleLabel(ctx.population_5km)} (WorldPop 2020 estimate)`
+                : "No figure: outside the population data, or not computed in this build"}
+            </dd>
           </dl>
         </div>
       )}

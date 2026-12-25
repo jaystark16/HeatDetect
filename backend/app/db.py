@@ -161,6 +161,9 @@ cell_context = Table(
     Column("region_country", String(60), nullable=True),
     # Other regions within regions.NEAR_BOUNDARY_M: the cell may lie in one.
     Column("region_alternatives", JSON, nullable=True),
+    # People within population.EXPOSURE_RADIUS_KM (WorldPop 2020). NULL when the
+    # cell is outside the covered countries or the rasters were unavailable.
+    Column("population_5km", Integer, nullable=True),
     Column("computed_at", DateTime(timezone=True), nullable=False),
     Column("code_version", String(16), nullable=False),
 )
@@ -262,7 +265,7 @@ def build_engine(url: str | None = None) -> Engine:
 # naming them. Only nullable columns belong here: existing rows stay valid, with
 # NULL meaning "not computed yet" until the features stage runs again.
 _ADDED_COLUMNS: dict[str, tuple[str, ...]] = {
-    "cell_context": ("region", "region_country", "region_alternatives"),
+    "cell_context": ("region", "region_country", "region_alternatives", "population_5km"),
 }
 
 
