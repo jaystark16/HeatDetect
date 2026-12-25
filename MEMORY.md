@@ -3,6 +3,19 @@
 Append-only, newest first. Record decisions and their reasons, failures and why,
 and debugging discoveries. Don't repeat what git history or the code already says.
 
+## 2026-12-25
+
+- **Finished work now publishes itself; unfinished work can't.** Unpushed work had sat on one
+  laptop for two months because publishing waited on someone saying "push". Now: a ready pull
+  request means finished, a scheduled cloud reviewer merges ready pull requests whose CI passed
+  and whose diff keeps `AGENTS.md`, and the site deploys only after CI passes on `main`. It runs
+  in the cloud because the owner's laptop isn't always on, and their phone can't take another
+  Claude sign-in (device limit).
+  Findings from the cloud docs: the reviewer acts as the owner's GitHub account; `gh pr`
+  (GraphQL) is blocked, so it uses `gh api` REST calls; it can't delete branches. Branch
+  protection was left off, because the docs don't say whether the reviewer's merges get past
+  required checks.
+
 ## 2026-10-30
 
 - **FIRMS outages failed the scheduled refresh; now they are waited out.** On 2026-10-25

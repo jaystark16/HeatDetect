@@ -18,16 +18,16 @@ name: Deploy dashboard to GitHub Pages
 # backfills 60 days of history through the keyed endpoint, so persistence
 # baselines are long-term rather than one week. Without it the site still
 # refreshes, over the 7-day open-archive window.
+#
+# Code reaches the live site only after CI has passed on it: a push to main
+# deploys when CI finishes green, and a scheduled run deploys main only if CI
+# passed on main's latest commit (see AGENTS.md, Publishing).
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - "frontend/**"
-      - "backend/app/**"
-      - "backend/models/**"
-      - "scripts/export_snapshot.py"
-      - ".github/workflows/pages.yml"
   schedule:
     # Minute 17, not 0: scheduled runs at the top of the hour are the most
     # likely to be delayed by GitHub's queue.
@@ -38,6 +38,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 # Let a running deploy finish rather than cancelling it mid-publish.
 concurrency:
@@ -46,6 +47,14 @@ concurrency:
 
 jobs:
   build:
+    # After CI, only for a green run of a push to main in this repository. A
+    # pull request from a fork whose branch is also called "main" must never
+    # reach the live site.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     # The per-location detail files take ~8 minutes to export, and an outage
     # can add about 13 minutes of FIRMS retries.
@@ -54,6 +63,9 @@ jobs:
       skipped: ${{ steps.refresh.outputs.skipped }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The exact commit CI passed, not whatever main holds by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-python@v6
         with:
@@ -83,7 +95,20 @@ jobs:
           SNAPSHOT_BUILT_BY: github-actions
           EVENT_NAME: ${{ github.event_name }}
           STALE_AFTER_HOURS: "12"
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            # Redeploy main's code only once CI has passed on that commit. A failed
+            # CI run sends its own email, so this skip is not silent.
+            ci=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${GITHUB_SHA}&per_page=1" \
+              --jq '.workflow_runs[0].conclusion // "pending"')
+            if [ "$ci" != "success" ]; then
+              echo "::warning::CI has not passed on main's latest commit (${ci}). The live site keeps its last build."
+              echo "skipped=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
           set +e
           python -m app.pipeline ingest --window 7d
           ingest=$?

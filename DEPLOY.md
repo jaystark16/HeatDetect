@@ -38,6 +38,13 @@ the live site's `snapshot.json`: under 12 hours old (`STALE_AFTER_HOURS`), it sk
 refresh with a warning and the live build stays up; older, or unreadable, it fails. The
 log's "connection check" lines show what each of FIRMS's addresses did.
 
+Code reaches the site only after CI passes on it (since 2026-12-25). A push to `main` no
+longer deploys directly: `pages.yml` runs when CI finishes, and only for a green run of a push
+to `main` in this repository, checking out the exact commit CI tested. A scheduled run first
+asks the Actions API whether CI passed on `main`'s latest commit, and keeps the live build if
+it hasn't (that needs the `actions: read` permission). Changes arrive on `main` through pull
+requests merged by the scheduled cloud reviewer; see `AGENTS.md`, Publishing.
+
 ### Render
 
 The free plan has 512 MiB of RAM, so it runs with `--workers 1`. The build provisions its
