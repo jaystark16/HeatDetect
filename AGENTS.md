@@ -102,6 +102,24 @@ Do not re-litigate these from intuition; they were measured (see
 - Overpass rate-limits aggressively. **Never query it per hotspot.** Bulk-prefetch
   tiles into the database, then join locally.
 
+## Publishing (since 2026-12-25)
+
+Finished work goes live without anyone having to remember to push it, and unfinished work
+can't. Every AI tool working here follows this.
+
+- **Never push to `main` directly.** Every change reaches `main` through a pull request.
+- **Draft means unfinished.** Open the pull request as a draft while the work is in progress,
+  or keep it local.
+- **Ready means finished.** Mark it ready for review only when the change is complete: the
+  backend tests and evals, the frontend typecheck, tests and build all pass (see Commands),
+  and the context files are updated as the table above requires. Keep each pull request to one
+  change, and leave other people's unfinished work out of it.
+- **The reviewer publishes.** A scheduled cloud reviewer runs every 3 hours. It merges a ready
+  pull request only when CI has passed and the diff keeps the rules in this file: no evidence,
+  no claim; hedged wording; labels that mean what `app/labels.py` decides; no keys; no copied
+  model metrics. It comments on what it holds back, and never touches drafts.
+- **The live site follows CI.** `pages.yml` deploys `main` only after CI has passed on it.
+
 ## Commands
 
 All backend commands run from `backend/` with that venv's interpreter.

@@ -22,3 +22,6 @@ so every AI tool reads the same instructions. Don't duplicate them here.
   (`DATA.md` for model work, `DEPLOY.md` for hosting, `PITCH.md` for demo copy).
 - After a change that alters status, numbers or decisions, update `CONTEXT.md` and
   add a dated entry to `MEMORY.md`, and say so in one line.
+- Standing permission from the owner (2026-12-25): when a change is finished and its tests
+  pass, commit it on its own branch, push, and open a ready pull request without asking.
+  The reviewer in `AGENTS.md` (Publishing) decides what merges. Still never push to `main`.
